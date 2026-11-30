@@ -112,6 +112,7 @@ type AudioTranscription struct {
 type AudioMeeting struct {
 	ID             string               `json:"id"`
 	Source         string               `json:"source"`
+	Filename       string               `json:"filename,omitempty"`
 	WhisperModel   string               `json:"whisper_model"`
 	ChatModel      string               `json:"chat_model"`
 	Segments       []AudioSegment       `json:"segments"`

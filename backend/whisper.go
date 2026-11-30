@@ -24,7 +24,7 @@ const whisperPort = "18183"
 type whisperService interface {
 	Models() []WhisperModel
 	Ensure(context.Context, string) error
-	Infer(context.Context, string) (string, map[string]any, error)
+	Infer(context.Context, string, ...string) (string, map[string]any, error)
 	Status() ModelStatus
 	Reload() error
 	Stop() error
@@ -323,7 +323,7 @@ func (w *WhisperManager) Close() {
 		}
 	}
 }
-func (w *WhisperManager) Infer(ctx context.Context, path string) (text string, stats map[string]any, err error) {
+func (w *WhisperManager) Infer(ctx context.Context, path string, languages ...string) (text string, stats map[string]any, err error) {
 	started := time.Now()
 	defer func() {
 		if ctx.Err() != nil {
@@ -338,8 +338,17 @@ func (w *WhisperManager) Infer(ctx context.Context, path string) (text string, s
 	}
 	var body bytes.Buffer
 	form := multipart.NewWriter(&body)
-	for key, value := range map[string]string{"response_format": "json", "language": "ja", "temperature": "0"} {
+	for key, value := range map[string]string{"response_format": "json", "temperature": "0"} {
 		if err = form.WriteField(key, value); err != nil {
+			return "", nil, err
+		}
+	}
+	language := "ja"
+	if len(languages) > 0 {
+		language = languages[0]
+	}
+	if language != "auto" {
+		if err = form.WriteField("language", language); err != nil {
 			return "", nil, err
 		}
 	}

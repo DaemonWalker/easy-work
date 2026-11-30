@@ -11,11 +11,11 @@ export interface ModelInfo{id:string;kind:'chat'|'vl'|'whisper';name:string;path
 export interface ModelStatus{kind:'chat'|'vl'|'whisper';model:string;status:'unloaded'|'loading'|'loaded'|'unloading'|'failed';error?:string;restart_count:number;load_ms:number;details?:Record<string,unknown>}
 export interface GlobalTask{busy:boolean;task_id:string;kind:string;stage:string}
 export interface Hardware{cpu:number;memory_used:number;memory_total:number;memory_available:number;refresh_seconds:number}
-export type AudioSource='system'|'microphone'|'both';
+export type AudioSource='system'|'microphone'|'both'|'upload';
 export interface AudioSegment{id:string;start_ms:number;end_ms:number;source:string;translation:string;status:string;recognition_stats?:Stats;translation_stats?:Stats;recognized_at:string;translated_at?:string}
 export interface AudioRecording{status:'recording'|'ready'|'error';size:number;duration_ms:number}
 export interface AudioTranscription{id:string;whisper_model:string;chat_model?:string;translate:boolean;status:string;segments:AudioSegment[];created_at:string;updated_at:string;ended_at?:string}
-export interface AudioMeeting{id:string;source:AudioSource;whisper_model:string;chat_model:string;segments:AudioSegment[];recording?:AudioRecording;transcriptions?:AudioTranscription[];created_at:string;updated_at:string;ended_at?:string}
+export interface AudioMeeting{id:string;source:AudioSource;filename?:string;whisper_model:string;chat_model:string;segments:AudioSegment[];recording?:AudioRecording;transcriptions?:AudioTranscription[];created_at:string;updated_at:string;ended_at?:string}
 export interface AudioSessionState{meeting:AudioMeeting;status:string;recording:boolean;processing:boolean;can_resume:boolean;pending_recognition:number;pending_translation:number;recognition_delay_ms:number;translation_delay_ms:number;error?:string}
 export interface WhisperModel{id:string;name:string;path:string;size:number}
 export interface State{settings:Settings;models:ModelInfo[];status:ModelStatus[];task:GlobalTask;hardware:Hardware;whisper_models:WhisperModel[];whisper:ModelStatus;audio?:AudioSessionState}

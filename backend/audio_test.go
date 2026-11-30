@@ -69,7 +69,7 @@ func (w *fakeWhisper) Ensure(context.Context, string) error {
 	w.mu.Unlock()
 	return nil
 }
-func (w *fakeWhisper) Infer(ctx context.Context, path string) (string, map[string]any, error) {
+func (w *fakeWhisper) Infer(ctx context.Context, path string, _ ...string) (string, map[string]any, error) {
 	w.mu.Lock()
 	call := w.calls
 	w.calls++

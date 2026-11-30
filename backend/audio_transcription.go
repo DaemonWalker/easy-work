@@ -162,7 +162,14 @@ func (m *AudioManager) transcribeSegment(ctx context.Context, session *AudioSess
 	if err := writeWAV(path, captured.Samples); err != nil {
 		return fmt.Errorf("保存高精度转录临时 WAV 失败: %w", err)
 	}
-	text, stats, err := m.whisper.Infer(ctx, path)
+	session.mu.RLock()
+	uploaded := session.meeting.Source == "upload"
+	session.mu.RUnlock()
+	language := "ja"
+	if uploaded {
+		language = "auto"
+	}
+	text, stats, err := m.whisper.Infer(ctx, path, language)
 	if err != nil {
 		return err
 	}
@@ -344,6 +351,7 @@ func (m *AudioManager) translateTranscription(ctx context.Context, session *Audi
 	session.mu.RLock()
 	var segments []AudioSegment
 	model := ""
+	uploaded := session.meeting.Source == "upload"
 	for _, transcription := range session.meeting.Transcriptions {
 		if transcription.ID == transcriptionID {
 			segments = clone(transcription.Segments)
@@ -364,7 +372,11 @@ func (m *AudioManager) translateTranscription(ctx context.Context, session *Audi
 			return err
 		}
 		session.emit("transcription_translation_start", map[string]string{"transcription_id": transcriptionID, "segment_id": segment.ID})
-		messages := []chatMessage{{Role: "user", Content: userPrompt(TabJa2zh, model, segment.Source)}}
+		prompt := userPrompt(TabJa2zh, model, segment.Source)
+		if uploaded {
+			prompt = meetingChinesePrompt(segment.Source)
+		}
+		messages := []chatMessage{{Role: "user", Content: prompt}}
 		result, err := m.models.stream(ctx, "chat", model, messages, generationFor(model, m.store.Settings().Generation), func(delta string) error {
 			session.emit("transcription_delta", map[string]string{"transcription_id": transcriptionID, "segment_id": segment.ID, "text": delta})
 			return ctx.Err()
@@ -430,7 +442,11 @@ func (m *AudioManager) finishTranscription(session *AudioSession, transcriptionI
 	session.status = "transcription_" + status
 	session.lastError = ""
 	if runErr != nil {
-		session.lastError = "高精度转录失败: " + runErr.Error()
+		operation := "高精度转录"
+		if session.meeting.Source == "upload" {
+			operation = "会议文件处理"
+		}
+		session.lastError = operation + "失败: " + runErr.Error()
 	}
 	if err != nil {
 		session.status = "transcription_failed"

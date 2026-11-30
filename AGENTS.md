@@ -4,7 +4,7 @@
 
 ## 项目速览
 
-EasyWork 是 Windows 11 x64 上的完全离线中日翻译、图像识别与连续语音翻译工具：Go 后端提供页面和 API、通过纯 Go WASAPI 采集音频、管理 llama.cpp/whisper.cpp 进程并持久化数据；React + TypeScript + Vite 构建前端。
+EasyWork 是 Windows 11 x64 上的完全离线中日翻译、图像识别、连续语音翻译与会议文件转录工具：Go 后端提供页面和 API、通过纯 Go WASAPI 采集音频、使用 Windows Media Foundation 解码上传媒体、管理 llama.cpp/whisper.cpp 进程并持久化数据；React + TypeScript + Vite 构建前端。
 
 ## 按需阅读
 

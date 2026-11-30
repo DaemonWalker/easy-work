@@ -98,7 +98,7 @@ func decodeAudioSample(data []byte, format waveFormat) (int16, error) {
 	return 0, fmt.Errorf("不支持的 WASAPI 采样格式: tag=%d sub_format=%d bits=%d", format.FormatTag, format.SubFormat, format.BitsPerSample)
 }
 
-func pcmTo16kMono(data []byte, frames int, format waveFormat) ([]int16, error) {
+func pcmToMono(data []byte, frames int, format waveFormat) ([]int16, error) {
 	if format.Channels == 0 || format.SamplesPerSec == 0 || format.BlockAlign == 0 {
 		return nil, errors.New("无效音频格式")
 	}
@@ -109,7 +109,7 @@ func pcmTo16kMono(data []byte, frames int, format waveFormat) ([]int16, error) {
 	if frames < 0 || len(data) < frames*int(format.BlockAlign) {
 		return nil, errors.New("音频数据长度不足")
 	}
-	mono := make([]int32, frames)
+	mono := make([]int16, frames)
 	for frame := 0; frame < frames; frame++ {
 		var mixed int32
 		for channel := 0; channel < int(format.Channels); channel++ {
@@ -120,18 +120,18 @@ func pcmTo16kMono(data []byte, frames int, format waveFormat) ([]int16, error) {
 			}
 			mixed += int32(sample)
 		}
-		mono[frame] = mixed / int32(format.Channels)
+		mono[frame] = int16(mixed / int32(format.Channels))
 	}
-	if format.SamplesPerSec == audioSampleRate {
-		out := make([]int16, len(mono))
-		for i, sample := range mono {
-			out[i] = int16(sample)
-		}
-		return out, nil
+	return mono, nil
+}
+
+func resample16kMono(mono []int16, sourceRate uint32) []int16 {
+	if sourceRate == audioSampleRate {
+		return append([]int16(nil), mono...)
 	}
-	out := make([]int16, int(math.Round(float64(len(mono))*audioSampleRate/float64(format.SamplesPerSec))))
+	out := make([]int16, int(math.Round(float64(len(mono))*audioSampleRate/float64(sourceRate))))
 	for i := range out {
-		position := float64(i) * float64(format.SamplesPerSec) / audioSampleRate
+		position := float64(i) * float64(sourceRate) / audioSampleRate
 		left := int(position)
 		right := left + 1
 		if right >= len(mono) {
@@ -140,7 +140,83 @@ func pcmTo16kMono(data []byte, frames int, format waveFormat) ([]int16, error) {
 		fraction := position - float64(left)
 		out[i] = int16(math.Round(float64(mono[left])*(1-fraction) + float64(mono[right])*fraction))
 	}
+	return out
+}
+
+func pcmTo16kMono(data []byte, frames int, format waveFormat) ([]int16, error) {
+	mono, err := pcmToMono(data, frames, format)
+	if err != nil {
+		return nil, err
+	}
+	return resample16kMono(mono, format.SamplesPerSec), nil
+}
+
+type pcm16kMonoStream struct {
+	format       waveFormat
+	pending      []int16
+	pendingStart int64
+	inputTotal   int64
+	nextOutput   int64
+}
+
+func (s *pcm16kMonoStream) interpolate(outputIndex int64, final bool) (int16, bool) {
+	position := outputIndex * int64(s.format.SamplesPerSec)
+	left := position / audioSampleRate
+	fraction := float64(position%audioSampleRate) / audioSampleRate
+	right := left + 1
+	if right >= s.inputTotal {
+		if !final || left >= s.inputTotal {
+			return 0, false
+		}
+		right = s.inputTotal - 1
+	}
+	leftIndex := left - s.pendingStart
+	rightIndex := right - s.pendingStart
+	if leftIndex < 0 || rightIndex >= int64(len(s.pending)) {
+		return 0, false
+	}
+	value := float64(s.pending[leftIndex])*(1-fraction) + float64(s.pending[rightIndex])*fraction
+	return int16(math.Round(value)), true
+}
+
+func (s *pcm16kMonoStream) Push(data []byte) ([]int16, error) {
+	frames := len(data) / int(s.format.BlockAlign)
+	mono, err := pcmToMono(data[:frames*int(s.format.BlockAlign)], frames, s.format)
+	if err != nil {
+		return nil, err
+	}
+	s.pending = append(s.pending, mono...)
+	s.inputTotal += int64(len(mono))
+	out := []int16{}
+	for {
+		sample, ok := s.interpolate(s.nextOutput, false)
+		if !ok {
+			break
+		}
+		out = append(out, sample)
+		s.nextOutput++
+	}
+	position := s.nextOutput * int64(s.format.SamplesPerSec) / audioSampleRate
+	drop := position - s.pendingStart
+	if drop > 0 && drop <= int64(len(s.pending)) {
+		s.pending = append(s.pending[:0], s.pending[drop:]...)
+		s.pendingStart = position
+	}
 	return out, nil
+}
+
+func (s *pcm16kMonoStream) Flush() []int16 {
+	target := (s.inputTotal*audioSampleRate + int64(s.format.SamplesPerSec)/2) / int64(s.format.SamplesPerSec)
+	out := []int16{}
+	for s.nextOutput < target {
+		sample, ok := s.interpolate(s.nextOutput, true)
+		if !ok {
+			break
+		}
+		out = append(out, sample)
+		s.nextOutput++
+	}
+	return out
 }
 
 func mixAudio(left, right []int16) []int16 {

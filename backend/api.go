@@ -40,6 +40,7 @@ func (a *App) routes() http.Handler {
 	mux.HandleFunc("POST /api/models/{kind}/unload", a.handleUnload)
 	mux.HandleFunc("GET /api/audio/models", a.handleAudioModels)
 	mux.HandleFunc("GET /api/audio/meetings", a.handleAudioMeetings)
+	mux.HandleFunc("POST /api/audio/uploads", a.handleAudioUpload)
 	mux.HandleFunc("GET /api/audio/meetings/{id}/recording", a.handleAudioRecording)
 	mux.HandleFunc("DELETE /api/audio/meetings/{id}/recording", a.handleAudioDeleteRecording)
 	mux.HandleFunc("POST /api/audio/meetings/{id}/transcriptions", a.handleAudioTranscribe)

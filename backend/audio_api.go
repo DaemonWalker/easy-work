@@ -25,6 +25,35 @@ func (a *App) handleAudioMeetings(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, 200, a.audio.Meetings())
 }
+func (a *App) handleAudioUpload(w http.ResponseWriter, r *http.Request) {
+	if a.audio == nil {
+		fail(w, http.StatusServiceUnavailable, "音频服务未初始化")
+		return
+	}
+	if r.ContentLength > maxMeetingUploadBytes+(1<<20) {
+		fail(w, http.StatusRequestEntityTooLarge, errMeetingUploadTooLarge.Error())
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxMeetingUploadBytes+(1<<20))
+	parts, err := r.MultipartReader()
+	if err != nil {
+		fail(w, 400, "会议上传必须使用 multipart/form-data")
+		return
+	}
+	state, err := a.audio.Import(parts, r.Body)
+	if err != nil {
+		status := 400
+		var maxErr *http.MaxBytesError
+		if errors.Is(err, errBusy) {
+			status = 409
+		} else if errors.Is(err, errMeetingUploadTooLarge) || errors.As(err, &maxErr) {
+			status = http.StatusRequestEntityTooLarge
+		}
+		fail(w, status, err.Error())
+		return
+	}
+	writeJSON(w, 201, state)
+}
 func (a *App) handleAudioRecording(w http.ResponseWriter, r *http.Request) {
 	if a.audio == nil {
 		fail(w, http.StatusServiceUnavailable, "音频服务未初始化")

@@ -169,3 +169,42 @@ func TestExtensibleWaveFormatErrorIncludesSubFormat(t *testing.T) {
 		t.Fatalf("普通 PCM 路径回归: format=%+v error=%v", parsed, err)
 	}
 }
+
+func TestPCM16kMonoStreamMatchesBatchAcrossChunks(t *testing.T) {
+	format := waveFormat{FormatTag: 1, Channels: 2, SamplesPerSec: 48000, BlockAlign: 4, BitsPerSample: 16}
+	const frames = 12347
+	data := make([]byte, frames*4)
+	for i := 0; i < frames; i++ {
+		value := int16(i%20000 - 10000)
+		binary.LittleEndian.PutUint16(data[i*4:], uint16(value))
+		binary.LittleEndian.PutUint16(data[i*4+2:], uint16(value/2))
+	}
+	want, err := pcmTo16kMono(data, frames, format)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream := pcm16kMonoStream{format: format}
+	got := []int16{}
+	for offset := 0; offset < len(data); {
+		size := 377 * int(format.BlockAlign)
+		if offset+size > len(data) {
+			size = len(data) - offset
+		}
+		samples, pushErr := stream.Push(data[offset : offset+size])
+		if pushErr != nil {
+			t.Fatal(pushErr)
+		}
+		got = append(got, samples...)
+		offset += size
+	}
+	got = append(got, stream.Flush()...)
+	if len(got) != len(want) {
+		t.Fatalf("流式重采样样本数错误: got=%d want=%d", len(got), len(want))
+	}
+	for i := range got {
+		difference := int(got[i]) - int(want[i])
+		if difference < -1 || difference > 1 {
+			t.Fatalf("跨缓冲重采样漂移: index=%d got=%d want=%d", i, got[i], want[i])
+		}
+	}
+}

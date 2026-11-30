@@ -7,7 +7,7 @@
 - Windows 11 x64 是目标运行平台。
 - 后端使用 Go，模块声明为 Go 1.24，工具链版本为 Go 1.24.2。
 - 前端使用 React 19、TypeScript 和 Vite 6，依赖版本以 `frontend/package-lock.json` 为准。
-- 不需要 Python、数据库或其他服务端组件。WASAPI 采集由纯 Go 调用 Windows COM 接口完成，不使用 CGo、浏览器采集或 FFmpeg。
+- 不需要 Python、数据库或其他服务端组件。WASAPI 采集由纯 Go 调用 Windows COM 接口完成，不使用 CGo、浏览器采集或 FFmpeg；会议 MP4/M4A/MP3/WAV 上传通过 Windows Media Foundation 本地解码。
 - 真实 Chat/VL 验证需要本地 llama.cpp build 11982 和匹配的 GGUF 文件。当前已验证该版本支持生成请求与 `/apply-template` 的 `chat_template_kwargs`；若改用 b11898，必须先重新验证关闭 thinking 的接口。
 - 真实连续语音验证还需要 `whispercpp/whisper-server.exe`、其运行依赖和 `gguf/whisper/` 下的多语言 Whisper 模型。浏览器不直接访问 whisper-server。
 
@@ -94,7 +94,7 @@ go run . -no-browser
 4. 修改构建产物或目录结构时，同步更新 README、本文和架构文档。
 5. 不引入在线资源；新增前端依赖必须能随构建产物完全离线运行。
 6. 沿用现有代码风格。当前不少源码采用紧凑格式，不要仅为格式化制造大规模无关变更。
-7. 连续音频改动必须同时检查录音与处理状态、识别优先队列、停止传播、实时临时 WAV、完整录音流式写入与恢复、高精度版本、完整结果持久化和退出时 SSE/采集关闭。
+7. 连续音频改动必须同时检查录音与处理状态、识别优先队列、停止传播、实时临时 WAV、完整录音流式写入与恢复、高精度版本、完整结果持久化和退出时 SSE/采集关闭；会议上传还需检查 multipart 流式限制、Media Foundation 音轨解码、跨缓冲重采样和自动翻译状态。
 
 ## 验证
 
@@ -119,6 +119,7 @@ npm run build
 - Whisper small 的识别质量、实际延迟、Index-Translate-2B Q4/Q3 的翻译质量与速度。
 - 连续会议中原文优先、待翻译补全、停止录音与停止整个会话的实际体验。
 - 完整录音的时长、静音、下载/删除、异常退出恢复，以及大 Whisper 会后转录和另选 Chat 模型翻译的质量、速度与停止行为。
+- 真实 Zoom MP4/M4A 的 Windows 解码、长会议上传、自动识别与中文翻译、取消/停止及历史恢复；WAV 单元测试不能替代这些格式和真实模型验收。
 - 离线环境中的页面、本地词典、SSE 视觉状态和键盘交互。
 
 如果无法执行真实模型、Windows 音频或浏览器验证，应明确说明未验证范围，不能把 TypeScript 构建或 mock 结果描述为端到端通过。

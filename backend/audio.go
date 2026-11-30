@@ -58,19 +58,20 @@ type AudioSession struct {
 }
 
 type AudioManager struct {
-	mu         sync.RWMutex
-	store      *Store
-	models     *ModelManager
-	tasks      *TaskManager
-	whisper    whisperService
-	newCapture captureFactory
-	sessions   map[string]*AudioSession
-	wg         sync.WaitGroup
-	closed     bool
+	mu          sync.RWMutex
+	store       *Store
+	models      *ModelManager
+	tasks       *TaskManager
+	whisper     whisperService
+	newCapture  captureFactory
+	decodeMedia mediaDecoder
+	sessions    map[string]*AudioSession
+	wg          sync.WaitGroup
+	closed      bool
 }
 
 func NewAudioManager(store *Store, models *ModelManager, tasks *TaskManager, whisper whisperService, factory captureFactory) *AudioManager {
-	manager := &AudioManager{store: store, models: models, tasks: tasks, whisper: whisper, newCapture: factory, sessions: map[string]*AudioSession{}}
+	manager := &AudioManager{store: store, models: models, tasks: tasks, whisper: whisper, newCapture: factory, decodeMedia: convertMeetingMedia, sessions: map[string]*AudioSession{}}
 	manager.recoverAfterRestart()
 	return manager
 }

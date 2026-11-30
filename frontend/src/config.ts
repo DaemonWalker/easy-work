@@ -1,7 +1,7 @@
 import type{AudioSource,ModelTab,RomajiMode,Tab,ZhJaScene}from'./types';
 export const tabs:{id:Tab;label:string}[]=[{id:'zh2ja',label:'中译日'},{id:'ja2zh',label:'日译中'},{id:'images',label:'图像识别翻译'},{id:'custom',label:'自由 Chat'},{id:'romaji',label:'罗马音'},{id:'audio',label:'语音会议'}];
 export const zhJaScenes:{id:ZhJaScene;label:string}[]=[{id:'colleague',label:'同事交流'},{id:'document',label:'设计书／式样书'},{id:'testcase',label:'Test Case'},{id:'gitcommit',label:'Git Commit'},{id:'codecomment',label:'代码注释'}];
-export const audioSourceLabels:Record<AudioSource,string>={system:'电脑内声音',microphone:'麦克风',both:'电脑内声音＋麦克风'};
+export const audioSourceLabels:Record<AudioSource,string>={system:'电脑内声音',microphone:'麦克风',both:'电脑内声音＋麦克风',upload:'上传文件'};
 export const modelTabs:ModelTab[]=['colleague','document','testcase','gitcommit','codecomment','ja2zh','custom'];
 export const tabLabels:Record<ModelTab,string>={colleague:'同事交流',document:'设计书／式样书',testcase:'Test Case',gitcommit:'Git Commit',codecomment:'代码注释',ja2zh:'日译中',custom:'自由 Chat'};
 export const placeholders:Record<ModelTab,string>={colleague:'输入中文短句；后续也可以输入修正要求',document:'输入设计书／式样书中的中文短句',testcase:'输入一句操作步骤、确认项或期待值',gitcommit:'输入中文 Git Commit 内容，保留标识符和原有格式',codecomment:'输入中文代码注释；可同时包含需要保留的代码',ja2zh:'输入需要理解的日文',custom:'输入完整 Prompt，自行描述任务和内容'};

@@ -17,6 +17,7 @@ import (
 
 func TestWhisperInferenceMultipart(t *testing.T) {
 	var requestError error
+	requests := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/inference" {
 			requestError = errors.New("请求路径错误")
@@ -28,7 +29,12 @@ func TestWhisperInferenceMultipart(t *testing.T) {
 			http.Error(w, err.Error(), 400)
 			return
 		}
-		if r.FormValue("language") != "ja" || r.FormValue("response_format") != "json" {
+		expectedLanguage := "ja"
+		if requests > 0 {
+			expectedLanguage = ""
+		}
+		requests++
+		if r.FormValue("language") != expectedLanguage || r.FormValue("response_format") != "json" {
 			requestError = errors.New("识别参数错误")
 		}
 		file, header, err := r.FormFile("file")
@@ -60,6 +66,12 @@ func TestWhisperInferenceMultipart(t *testing.T) {
 	}
 	if text != "テスト English 123" || stats["elapsed_ms"] == nil {
 		t.Fatalf("识别响应错误: text=%q stats=%v", text, stats)
+	}
+	if _, _, err = manager.Infer(context.Background(), path, "auto"); err != nil {
+		t.Fatal(err)
+	}
+	if requestError != nil || requests != 2 {
+		t.Fatalf("自动语言识别参数错误: requests=%d error=%v", requests, requestError)
 	}
 }
 
