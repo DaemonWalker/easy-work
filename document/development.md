@@ -141,6 +141,20 @@ go -C backend test -run '^TestIndexTranslateEval$' -v
 
 未设置 `EASYWORK_INDEX_EVAL_SERVER` 时真实请求测试跳过。该测试使用生产 Prompt、贪心参数及 `enable_thinking=false`，依次检查 16 条硬规则、12 条留出用例和 47 条回归用例；47 条中的自动断言门槛为 28/33，人工项另行复核，mock 通过不能替代此验证。
 
+## 发布版本
+
+仓库通过 `.github/workflows/release.yml` 自动构建并发布 Windows x64 压缩包：
+
+1. 确认本地验证通过后，创建并推送 `v*` 格式的标签（例如 `v1.0.0`）：
+
+   ```powershell
+   git tag v1.0.0
+   git push origin v1.0.0
+   ```
+
+2. GitHub Actions 会在 `windows-latest` 上执行 `.\build.ps1 -Package`，将生成的 `local/EasyWork.7z` 上传到对应标签的 GitHub Release，并自动生成发布说明。
+3. 也可以在 GitHub 仓库的 **Actions → Release → Run workflow** 手动触发构建；手动触发不会创建 Release，而是将 `EasyWork.7z` 作为工作流产物（Artifact）上传，便于验证发布流程。
+
 ## 版本库边界
 
 `local/`、前端依赖和生成词典均不应提交。模型、原始图片、音频会议、临时 WAV、对话、日志和评测用例可能很大或包含敏感信息，调试时也不要把它们附入补丁。
