@@ -28,6 +28,9 @@ go -C backend vet ./...
 # 构建后以 7-Zip 最高压缩级别生成 EasyWork.7z
 .\build.ps1 -Package
 
+# 下载推荐模型与运行组件到 local/build/
+.\init.ps1
+
 # 启动构建结果
 .\local\build\EasyWork.exe -no-browser
 ```
@@ -49,14 +52,15 @@ npm run build
 ```text
 local/build/
 ├── EasyWork.exe
+├── init.ps1
 ├── html/
 ├── history/
 └── log/
 ```
 
-脚本会保留 `local/build/gguf/`、`local/build/llamacpp/` 和 `local/build/whispercpp/`，但不会将它们放入发布压缩包，也不会自动复制模型或模型服务器。首次运行前需手动准备这些资源；Index 端到端验证前，确认所需 Index 文件位于 `local/build/gguf/chat/`；Index 图像识别还需将 `Index-Translate-9B.mmproj-Q8_0.gguf` 放入 `local/build/gguf/vl/`。
+脚本会保留 `local/build/gguf/`、`local/build/llamacpp/` 和 `local/build/whispercpp/`，但不会将它们放入发布压缩包，也不会自动复制模型或模型服务器。首次运行前可执行 `.\init.ps1` 下载推荐资源，或手动准备这些目录；脚本支持 `-All` 下载全部可选模型、`-List` 查看清单、`-Source huggingface`／`-Source hf-mirror` 切换模型源、`-Destination` 指定运行目录。下载支持 `.part` 断点续传和 SHA-256 校验。Index 端到端验证前，确认所需 Index 文件位于 `local/build/gguf/chat/`；Index 图像识别还需将 `Index-Translate-9B.mmproj-Q8_0.gguf` 放入 `local/build/gguf/vl/`。
 
-连续语音还需手动准备：
+连续语音资源目录如下，`init.ps1` 会自动下载 Whisper small 和 large-v3-turbo Q5：
 
 ```text
 local/build/
@@ -70,7 +74,7 @@ local/build/
 
 **构建会清理 `local/build/` 中除 `gguf/`、`llamacpp/` 和 `whispercpp/` 外的内容，包括 `history/` 中的运行数据和 `log/` 中的日志。** 重新构建前请备份需要保留的内容；新增 whispercpp 保留规则不表示会保留运行数据。
 
-使用 `.\build.ps1 -Package` 会在构建成功后通过 7-Zip 的最高压缩级别（`-mx=9`）生成 `local/EasyWork.7z`，其中仅包含 `EasyWork.exe`、`html/` 和空的 `history/`。`llamacpp/`、`whispercpp/` 和 `gguf/` 均由用户按目录结构另行复制。脚本优先使用 `PATH` 中的 `7z`，否则尝试默认安装路径 `%ProgramFiles%\7-Zip\7z.exe`。
+使用 `.\build.ps1 -Package` 会在构建成功后通过 7-Zip 的最高压缩级别（`-mx=9`）生成 `local/EasyWork.7z`，其中仅包含 `EasyWork.exe`、`init.ps1`、`html/` 和空的 `history/`。`llamacpp/`、`whispercpp/` 和 `gguf/` 由用户在解压后运行 `init.ps1` 下载，或按目录结构另行复制。脚本优先使用 `PATH` 中的 `7z`，否则尝试默认安装路径 `%ProgramFiles%\7-Zip\7z.exe`。
 
 ## 本地运行根目录
 

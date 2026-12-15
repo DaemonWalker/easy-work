@@ -33,8 +33,9 @@ New-Item -ItemType Directory -Path (Join-Path $BuildPath 'html'), (Join-Path $Bu
 go -C backend build -trimpath -ldflags='-s -w' -o (Join-Path $BuildPath 'EasyWork.exe') .
 if ($LASTEXITCODE -ne 0) { throw 'Go build failed' }
 
-Write-Host '[4/4] Copying static pages and local dictionaries'
+Write-Host '[4/4] Copying static pages, local dictionaries and initialization script'
 Copy-Item -Recurse -Force (Join-Path $Root 'frontend/dist/*') (Join-Path $BuildPath 'html')
+Copy-Item -Force (Join-Path $Root 'init.ps1') (Join-Path $BuildPath 'init.ps1')
 Write-Host "Build complete: $BuildPath\EasyWork.exe"
 
 if ($Package) {
@@ -51,7 +52,7 @@ if ($Package) {
     if (Test-Path $ArchivePath) { Remove-Item -Force $ArchivePath }
     Push-Location $BuildPath
     try {
-        & $SevenZip a -t7z -mx=9 $ArchivePath EasyWork.exe html history
+        & $SevenZip a -t7z -mx=9 $ArchivePath EasyWork.exe init.ps1 html history
         if ($LASTEXITCODE -ne 0) { throw '7-Zip packaging failed' }
     } finally {
         Pop-Location

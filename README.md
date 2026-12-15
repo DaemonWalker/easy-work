@@ -25,15 +25,49 @@ EasyWork 是一个完全离线运行的 Windows 本地翻译、图像识别与�
 
 ## 快速开始
 
-发布包只包含程序、页面和本地词典，**不包含模型、llama.cpp 或 whisper.cpp**。首次运行前，需要自行准备这些文件。
+发布包包含程序、页面、本地词典和初始化脚本 `init.ps1`，**不包含模型、llama.cpp 或 whisper.cpp**。首次运行前，可通过脚本下载这些文件，也可以手动准备。
 
-### 1. 准备运行目录
+### 1. 初始化运行资源
 
-将发布内容以及运行资源整理为以下结构：
+在 `EasyWork.exe` 所在目录打开 PowerShell，执行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\init.ps1
+```
+
+默认下载全功能推荐集，模型约 15.2 GB，包括 Hy-MT2 Q4、Index-Translate 9B Q4＋mmproj、Index-Translate 2B Q4、PaddleOCR-VL、Whisper small 和 large-v3-turbo Q5；同时下载 llama.cpp b11982 与 whisper.cpp v1.8.2 的 Windows x64 CPU 版本。模型默认从 ModelScope 下载，运行组件始终使用 GitHub 官方发布包。
+
+脚本会逐个校验文件大小和 SHA-256，已存在且校验通过的文件直接跳过。下载先写入 `.part` 文件，中断后重新执行同一命令即可续传；目标文件已存在但校验失败时，默认停止并保留原文件，确认需要替换时使用 `-Force`。
+
+常用命令：
+
+```powershell
+# 查看默认下载清单，不下载文件
+.\init.ps1 -List
+
+# 下载文档列出的全部可选模型，总量约 29.2 GB
+.\init.ps1 -All
+
+# 改用 Hugging Face 官方源或 HF Mirror
+.\init.ps1 -Source huggingface
+.\init.ps1 -Source hf-mirror
+
+# 只下载模型运行组件
+.\init.ps1 -RuntimeOnly
+
+# 跳过运行组件，只下载模型
+.\init.ps1 -SkipRuntime
+
+# 下载到指定 EasyWork 运行目录
+.\init.ps1 -Destination D:\EasyWork
+```
+
+也可以手动将发布内容以及运行资源整理为以下结构：
 
 ```text
 EasyWork/
 ├── EasyWork.exe
+├── init.ps1                       # 运行资源初始化与下载脚本
 ├── html/                         # 页面、脚本和本地 Kuroshiro 词典
 ├── history/                      # 自动创建；保存对话、图片、音频会议和设置
 ├── log/                          # 自动创建；保存后端和模型服务器每日日志
@@ -51,7 +85,7 @@ EasyWork/
 │   │   └── Index-Translate-9B.mmproj-Q8_0.gguf  # 可选，配合 chat 中的 Index Q4/Q5
 │   └── whisper/
 │       ├── ggml-small.bin        # 多语言 Whisper small，实时首选候选
-│       └── ggml-large-v3-turbo.bin  # 可选，会后高精度转录；也可使用其他 .bin/.gguf
+│       └── ggml-large-v3-turbo-q5_0.bin  # 会后高精度转录推荐；也可使用其他 .bin/.gguf
 ├── llamacpp/
 │   ├── llama-server.exe
 │   └── ...                       # llama-server 所需 DLL 和其他文件
@@ -167,7 +201,7 @@ http://127.0.0.1:18765
 .\build.ps1
 ```
 
-脚本会依次运行 Go 测试、安装前端锁定依赖、构建前端，并生成免安装目录 `local/build/`。脚本不会自动复制新模型或模型服务器；随后按“准备运行目录”的结构，将 `local/gguf/`、`local/llamacpp/` 和 `local/whispercpp/` 复制到 `local/build/`，再运行：
+脚本会依次运行 Go 测试、安装前端锁定依赖、构建前端，并生成免安装目录 `local/build/`，其中包含 `init.ps1`。随后在仓库根目录执行 `.\init.ps1`，即可将运行资源下载到 `local/build/`；也可以按“初始化运行资源”的结构，将 `local/gguf/`、`local/llamacpp/` 和 `local/whispercpp/` 手动复制到 `local/build/`。最后运行：
 
 ```powershell
 .\local\build\EasyWork.exe
@@ -181,7 +215,7 @@ http://127.0.0.1:18765
 .\build.ps1 -Package
 ```
 
-构建成功后会在 `local/EasyWork.7z` 生成发布压缩包，使用最高压缩级别，仅包含 `EasyWork.exe`、`html/` 和空的 `history/`。`gguf/`、`llamacpp/` 和 `whispercpp/` 不包含在发布包中。
+构建成功后会在 `local/EasyWork.7z` 生成发布压缩包，使用最高压缩级别，仅包含 `EasyWork.exe`、`init.ps1`、`html/` 和空的 `history/`。`gguf/`、`llamacpp/` 和 `whispercpp/` 不包含在发布包中，可在解压后运行 `init.ps1` 下载。
 
 更多开发命令见 [开发指南](document/development.md)。
 
@@ -190,6 +224,7 @@ http://127.0.0.1:18765
 ```text
 backend/        Go HTTP 服务、音频与模型进程管理、持久化与测试
 frontend/       React + TypeScript + Vite 页面
+init.ps1        模型与模型运行组件初始化脚本
 local/          本地构建产物、运行资源和分析资料（不纳入版本库）
 document/       面向开发与维护的详细文档
 REQUIREMENTS.md 完整需求基线

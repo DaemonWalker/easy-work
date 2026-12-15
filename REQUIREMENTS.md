@@ -36,7 +36,7 @@
 - Kuroshiro 及其词典等资源必须随程序本地提供。
 - 服务端以无需安装运行时的形式交付。
 - 交付物为一个免安装目录，包含服务端 `.exe`、页面及必要依赖。
-- 发布包只包含新服务端、页面及其必要依赖，不包含 `llamacpp`、`whispercpp` 和 `gguf`；用户需自行复制这些目录到规定位置。
+- 发布包包含新服务端、页面、必要依赖和初始化脚本 `init.ps1`，不包含 `llamacpp`、`whispercpp` 和 `gguf`；用户可运行脚本下载，或自行复制这些目录到规定位置。
 - 不需要用户另外安装 Node.js、Python、FFmpeg、C/C++ 编译器或其他服务端运行时；音频采集使用纯 Go WASAPI，不使用 CGo 或浏览器采集。
 - 由服务端 `.exe` 按需启动和管理 llama-server 与 whisper-server，不要求用户手动启动模型进程。
 - 服务端启动后自动打开默认浏览器。
@@ -72,6 +72,7 @@
 ```text
 local/build/
 ├── <服务端程序>.exe
+├── init.ps1
 ├── html/
 │   ├── 页面及前端静态资源
 │   └── 本地 Kuroshiro 与词典资源
@@ -114,7 +115,7 @@ local/build/
 - 当前实际 llama.cpp 版本为 **build 11982**，commit `8a199ad31`。
 - API 行为、模型信息和统计展示以 build 11982 为开发和测试基准；该版本已验证生成请求与 `/apply-template` 的 `chat_template_kwargs`。若改用 b11898，需先验证关闭 thinking 的接口。
 - VL 与 mmproj 必须配对加载。
-- 发布包不包含 `llamacpp`、`whispercpp` 和 `gguf`，由用户按上述结构自行复制。
+- 发布包不包含 `llamacpp`、`whispercpp` 和 `gguf`，由用户运行 `init.ps1` 下载或按上述结构自行复制。
 
 ## 4. 模型范围和加载策略
 
@@ -704,7 +705,7 @@ Chat Template 使用可展开／收起的独立区域，保留原始文本格式
 ## 18. 验收重点
 
 - Windows 11 x64 免安装目录可直接运行，无额外服务端运行时。
-- 发布包不包含 `llamacpp`、`whispercpp` 和 `gguf`，用户复制到规定目录后即可运行。
+- 发布包包含 `init.ps1`，不包含 `llamacpp`、`whispercpp` 和 `gguf`；用户运行脚本下载或复制到规定目录后即可运行。
 - 服务端启动后自动打开浏览器，退出时终止其子 llama-server 和 whisper-server，子进程崩溃后自动重启。
 - 页面和资源在完全离线环境中可用。
 - 默认仅本机访问，启动参数可允许局域网访问。
@@ -811,7 +812,7 @@ Chat Template 使用可展开／收起的独立区域，保留原始文本格式
 
 - 运行目录加入 `whispercpp/`、`gguf/whisper/`、`history/audio*` 和 `log/whisper-server-YYYY-MM-DD.log`。
 - `build.ps1` 保留 `gguf/`、`llamacpp/` 和 `whispercpp/`，仍清理包括 `history/` 和 `log/` 在内的其他构建目录内容；不得因新增音频而擅自保留运行数据。
-- 发布包不包含 `gguf/`、`llamacpp/` 或 `whispercpp/`，用户按固定目录复制；发布运行不需要额外安装 Python、FFmpeg、C/C++ 编译器或其他服务端运行时。
+- 发布包不包含 `gguf/`、`llamacpp/` 或 `whispercpp/`，用户运行 `init.ps1` 下载或按固定目录复制；发布运行不需要额外安装 Python、FFmpeg、C/C++ 编译器或其他服务端运行时。
 - mock Whisper、辅助进程、合成 PCM、Go 测试和 TypeScript 构建只验证实现基础，不得冒充真实模型或真实声卡验收。
 - 真实验收至少覆盖麦克风、系统 loopback、双源混合、连续多段长会议、识别和翻译积压、实际延迟、停止录音、停止整个会话、会后补全、完整录音内容与下载/删除、异常退出恢复、大 Whisper 会后转录、另选 Chat 模型翻译、会后任务停止、Whisper 崩溃与停止、Chat 停止、持久化及完整离线交付。
 - 真实验证 Index-Translate-2B Q4/Q3 的质量与速度，并在浏览器检查原文优先、草稿／完整状态、会议历史、错误和全部键盘操作。
